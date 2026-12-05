@@ -435,6 +435,7 @@ let ytReady = null, watchPlayer = null;
 // Captions go through the IFrame API's "captions" module (not in the official docs, but long-stable).
 let ccOn = store.get("cc", false) === true;
 let ccFontSize = Math.max(-1, Math.min(3, Math.trunc(Number(store.get("ccFontSize", 0))) || 0));
+function applyCCFont(p) { try { if (p?.getOptions?.()?.includes("captions")) p.setOption("captions", "fontSize", ccFontSize); } catch {} }
 function applyCC(p) {
   try { if (ccOn) { p.loadModule("captions"); p.setOption("captions", "reload", true); p.setOption("captions", "fontSize", ccFontSize); } else p.unloadModule("captions"); } catch {}
 }
@@ -572,6 +573,7 @@ function playInline(vid) {
     if (!$("#ytwatch")) return;
     watchPlayer = new YT.Player("ytwatch", { host: "https://www.youtube-nocookie.com", videoId: vid,
       playerVars: { autoplay: 1, rel: 0, playsinline: 1, cc_load_policy: ccOn ? 1 : 0 }, events: { onReady: (e) => { e.target.ready = true; e.target.playVideo(); },
+        onApiChange: (e) => applyCCFont(e.target),
         onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING && !e.target.ccSet) { e.target.ccSet = true; applyCC(e.target); } } } });
   });
 }
@@ -691,6 +693,7 @@ function tvOpen({ auto = false } = {}) {
             }
           }, 1500);
         },
+        onApiChange: (e) => applyCCFont(e.target),
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.ENDED) tvNext();
           // re-apply on every new video: cc_load_policy only covers the first one, and YouTube's own sticky caption setting can override ours
