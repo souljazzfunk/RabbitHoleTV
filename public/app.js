@@ -434,10 +434,17 @@ async function search(q) {
 let ytReady = null, watchPlayer = null;
 // Captions go through the IFrame API's "captions" module (not in the official docs, but long-stable).
 let ccOn = store.get("cc", false) === true;
+let ccFontSize = Math.max(-1, Math.min(3, Math.trunc(Number(store.get("ccFontSize", 0))) || 0));
 function applyCC(p) {
-  try { if (ccOn) { p.loadModule("captions"); p.setOption("captions", "reload", true); } else p.unloadModule("captions"); } catch {}
+  try { if (ccOn) { p.loadModule("captions"); p.setOption("captions", "reload", true); p.setOption("captions", "fontSize", ccFontSize); } else p.unloadModule("captions"); } catch {}
 }
 function toggleCC(p) { ccOn = !ccOn; store.set("cc", ccOn); if (p) applyCC(p); return ccOn; }
+function ccFont(p, delta) {
+  ccFontSize = Math.max(-1, Math.min(3, ccFontSize + delta));
+  store.set("ccFontSize", ccFontSize);
+  try { p?.setOption("captions", "fontSize", ccFontSize); } catch {}
+  return ccFontSize;
+}
 function loadYT() {
   ytReady ??= new Promise((res) => {
     window.onYouTubeIframeAPIReady = res;
@@ -530,6 +537,7 @@ function playerKey(k, p, ui) {
   }
   else if (k === "m" || k === "M") { const was = p.isMuted(); was ? p.unMute() : p.mute(); ui.say(was ? "Sound on" : "Muted"); }
   else if (k === "c" || k === "C") ui.say(toggleCC(p) ? "Captions on" : "Captions off");
+  else if (k === "-" || k === "=" || k === "+") ui.say(`CC size ${ccFont(p, k === "-" ? -1 : 1)}`);
   else if (k === "<" || k === ">") {
     const rates = p.getAvailablePlaybackRates?.()?.length ? p.getAvailablePlaybackRates() : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
     const i = rates.indexOf(p.getPlaybackRate()), r = rates[Math.max(0, Math.min(rates.length - 1, (i < 0 ? rates.indexOf(1) : i) + (k === ">" ? 1 : -1)))];
@@ -589,7 +597,7 @@ function about() {
       (type, evergreen…) are respected. On a video page it continues that video, then keeps going in its category. On Home it
       picks from everything, better-recommended videos more often. Add <code>?tv=1</code> to any URL to start TV mode on load.</p>
     <p><kbd>N</kbd>/<kbd>P</kbd> next/previous · <kbd>K</kbd>/<kbd>Space</kbd> pause · <kbd>J</kbd>/<kbd>L</kbd> ±10s · <kbd>←</kbd>/<kbd>→</kbd> ±5s ·
-      <kbd>↑</kbd>/<kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump to 0–90% · <kbd>&lt;</kbd>/<kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions ·
+      <kbd>↑</kbd>/<kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump to 0–90% · <kbd>&lt;</kbd>/<kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions · <kbd>-</kbd>/<kbd>=</kbd> caption size ·
       <kbd>Y</kbd> copy link · <kbd>Shift</kbd>+<kbd>L</kbd> like · <kbd>F</kbd> fullscreen · <kbd>Esc</kbd> exit</p>
     <h2>Everything else</h2>
     <ul>
@@ -883,7 +891,7 @@ const SHORTCUTS = [["T", "TV mode: random videos from this page"], ["/", "Search
   ["y", "Copy the YouTube link"], ["h", "Home"], ["?", "Show these shortcuts"], ["Esc", "Close"],
   ["k / Space", "Play / pause (video page and TV mode, like YouTube)"], ["j / l", "Back / forward 10 s"], ["← / →", "Back / forward 5 s"],
   ["↑ / ↓", "Volume"], ["0–9", "Jump to 0–90%"], ["< / >", "Slower / faster"], [", / .", "Previous / next frame (while paused)"],
-  ["m", "Mute"], ["c", "Captions on / off"], ["f", "Fullscreen"], ["N / P", "Next / previous video (Shift)"]];
+  ["m", "Mute"], ["c", "Captions on / off"], ["- / =", "Smaller / larger captions"], ["f", "Fullscreen"], ["N / P", "Next / previous video (Shift)"]];
 function toggleHelp(force) {
   const h = $("#help"), show = force ?? !h.classList.contains("on");
   h.innerHTML = `<div class="help-card" role="dialog" aria-label="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>
@@ -917,6 +925,7 @@ document.addEventListener("keydown", (e) => {
       document.querySelectorAll(`[data-later="${target}"]`).forEach((b) => { b.outerHTML = laterBtn(target); }); } break;
     case "p": $("#poster")?.click(); break;
     case "c": case "C": if (watching) toast(toggleCC(null) ? "Captions on" : "Captions off"); break;
+    case "-": case "=": case "+": if (watching) toast(`CC size ${ccFont(null, key === "-" ? -1 : 1)}`); break;
     case "y": case "Y": if (target) copyLink(target, toast); break;
     case "h": navigate("/"); break;
     case "?": toggleHelp(); break;
