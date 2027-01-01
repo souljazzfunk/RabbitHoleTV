@@ -23,8 +23,8 @@ Keys follow YouTube's own player shortcuts (also on video pages): `K`/`Space` pa
 `Y` copy YouTube link · `Shift+L` like · `F` fullscreen on/off (leaving fullscreen keeps TV playing in the window) · `Esc`/`T` exit. Append `?tv=1` to any URL to start TV mode on load (starts muted, since browsers block
 unmuted autoplay without a click).
 
-Video info appears briefly as a small strip at the top, clear of the captions. `I` shows the full panel at the bottom
-(title, HN quote, progress bar, keys) for 8 seconds; press it again to hide it sooner.
+Nothing covers the captions by default. `I` shows a video info panel at the bottom (title, HN quote, progress bar, keys)
+for 8 seconds; press it again to hide it sooner.
 
 ## How it works
 
