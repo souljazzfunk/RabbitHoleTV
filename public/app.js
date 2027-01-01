@@ -676,7 +676,7 @@ function tvOpen({ auto = false } = {}) {
   document.body.style.overflow = "hidden";
   $("#tvScope").textContent = `${tv.label} · ${tv.pool.length.toLocaleString()} video${tv.pool.length === 1 ? "" : "s"}`;
   for (let d = 1; d <= 9; d++) { const b = document.createElement("b"); b.style.left = `${d * 10}%`; $("#tvBar").append(b); }
-  tvRenderInfo(); tvShowUI(6000);
+  tvRenderInfo();
   markSeen(first.vid);
   loadYT().then(() => {
     if (!tv.open) return;
@@ -725,7 +725,7 @@ function tvLoad() {
   const v = tvCurrent();
   tv.played.add(v.vid); markSeen(v.vid);
   if (tv.ready) tv.player.loadVideoById(v.vid);
-  tvHideInfo(); tvRenderInfo(); tvShowUI(4000);
+  tvHideInfo(); tvRenderInfo();
 }
 function tvNext() {
   if (tv.pos < tv.hist.length - 1) tv.pos++;
@@ -735,9 +735,7 @@ function tvNext() {
 function tvPrev() { if (tv.pos > 0) { tv.pos--; tvLoad(); } else tvToast("That's the first one"); }
 async function tvRenderInfo() {
   const v = tvCurrent();
-  $("#tvTitle").textContent = $("#tvMiniTitle").textContent = v.title;
-  $("#tvMiniChan").textContent = v.channel;
-  $("#tvMiniTime").textContent = fmtDur(v.dur) || "0:00";
+  $("#tvTitle").textContent = v.title;
   const cats = v.cats.map((c) => CAT.get(c)?.name).filter(Boolean).slice(0, 2).join(", ");
   $("#tvChan").innerHTML = [esc(v.channel), esc(hnLine(v)), esc(cats), fmtViews(v.views), likes.includes(v.vid) ? "♥ Liked" : ""].filter(Boolean).join(" · ");
   $("#tvDur").textContent = fmtDur(v.dur) || "0:00";
@@ -748,18 +746,17 @@ async function tvRenderInfo() {
   if (d?.quote?.text && tvCurrent() === v) $("#tvChan").insertAdjacentHTML("afterend", `<div class="quote">“${esc(d.quote.text)}” — HN, ${esc(d.quote.year)}</div>`);
 }
 function tvUpdateBar() {
-  if (!tv.ready || !$("#tv").matches(".show-ui, .show-info")) return;
+  if (!tv.ready || !$("#tv").classList.contains("show-info")) return;
   try {
     const cur = tv.player.getCurrentTime() || 0, dur = tv.player.getDuration() || tvCurrent().dur || 0;
     $("#tvCur").textContent = fmtDur(cur) || "0:00";
     if (dur) { $("#tvDur").textContent = fmtDur(dur); $("#tvBar i").style.width = Math.min(100, cur / dur * 100) + "%"; }
-    $("#tvMiniTime").textContent = [fmtDur(cur) || "0:00", fmtDur(dur)].filter(Boolean).join(" / ");
   } catch {}
 }
-// show-ui is the small strip at the top; the large panel at the bottom covers captions, so only I opens it
+// show-ui is the cursor and the top buttons, for the mouse; the info panel covers captions, so only I opens it
 function tvShowUI(ms = 3000) {
   const el = $("#tv");
-  el.classList.add("show-ui"); tvUpdateBar();
+  el.classList.add("show-ui");
   clearTimeout(tv.uiTimer); tv.uiTimer = setTimeout(() => el.classList.remove("show-ui"), ms);
 }
 function tvHideInfo() { clearTimeout(tv.infoTimer); $("#tv").classList.remove("show-info"); }
@@ -776,21 +773,21 @@ function tvTogglePause() {
   if (!tv.ready) return;
   const playing = tv.player.getPlayerState() === YT.PlayerState.PLAYING;
   playing ? tv.player.pauseVideo() : tv.player.playVideo();
-  tvToast(playing ? "❚❚" : "▶"); tvShowUI(playing ? 600000 : 2500);
+  tvToast(playing ? "❚❚" : "▶");
 }
 function tvSeek(seconds, label) {
   if (!tv.ready) return;
   const dur = tv.player.getDuration() || 0;
   tv.player.seekTo(Math.max(0, Math.min(dur ? dur - 1 : seconds, seconds)), true);
   if (tv.player.getPlayerState() !== YT.PlayerState.PLAYING) tv.player.playVideo();
-  tvToast(label); tvShowUI(2500);
+  tvToast(label);
 }
 function tvFullscreen() {
   const el = $("#tv");
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else el.requestFullscreen?.().then(() => { tv.wentFull = true; }).catch(() => {});
 }
-const TV_UI = { toggle: tvTogglePause, seek: tvSeek, say: (m) => { tvToast(m); tvShowUI(2500); } };
+const TV_UI = { toggle: tvTogglePause, seek: tvSeek, say: tvToast };
 function tvKey(e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
@@ -802,7 +799,7 @@ function tvKey(e) {
   else if (k === "i" || k === "I") tvToggleInfo();
   else if (k === "f" || k === "F") tvFullscreen();
   else if (k === "Escape" || k === "t" || k === "T") tvClose();
-  else if (!(tv.ready && playerKey(k, tv.player, TV_UI))) { handled = false; tvShowUI(); }
+  else if (!(tv.ready && playerKey(k, tv.player, TV_UI))) handled = false;
   if (handled) e.preventDefault();
 }
 $("#tvBtn").onclick = () => tvOpen();
@@ -812,7 +809,7 @@ $("#tv .tvcatch").onclick = tvTogglePause;
 $("#tv").addEventListener("mousemove", () => tv.open && tvShowUI(2500));
 // leaving browser fullscreen (the browser eats Esc there) keeps TV playing in the window; a second Esc exits
 document.addEventListener("fullscreenchange", () => {
-  if (!document.fullscreenElement && tv.open && tv.wentFull) { tv.wentFull = false; tvToast("Fullscreen off · F fullscreen · Esc exit TV", 2500); tvShowUI(2500); }
+  if (!document.fullscreenElement && tv.open && tv.wentFull) { tv.wentFull = false; tvToast("Fullscreen off · F fullscreen · Esc exit TV", 2500); }
 });
 
 // ---------- router ----------
