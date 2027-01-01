@@ -68,10 +68,10 @@ def run(page, base, errors):
 
     # TV mode: only I may show the bottom panel, because it covers captions
     page.goto(base + "/?tv=1")
-    panel, strip = page.locator("#tv .osd"), page.locator("#tv .tvtop")
+    panel = page.locator("#tv .osd")
     wait_for(page, "tv.ready")
-    expect(strip).to_have_css("opacity", "1")
-    title = page.locator("#tvMiniTitle").text_content()
+    expect(panel).to_have_css("opacity", "0")
+    title = page.locator("#tvTitle").text_content()
     assert title
     for key in ("c", "ArrowUp", "ArrowRight", " ", " "):
         page.keyboard.press(key)
@@ -85,7 +85,7 @@ def run(page, base, errors):
     expect(panel).to_have_css("opacity", "1")
     page.keyboard.press("n")
     expect(panel).to_have_css("opacity", "0")
-    expect(page.locator("#tvMiniTitle")).not_to_have_text(title)
+    expect(page.locator("#tvTitle")).not_to_have_text(title)
     page.evaluate("player.emit(YT.PlayerState.ENDED)")
     wait_for(page, "tv.pos === 2")
     page.keyboard.press("Escape")
