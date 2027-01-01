@@ -599,7 +599,7 @@ function about() {
       (type, evergreen…) are respected. On a video page it continues that video, then keeps going in its category. On Home it
       picks from everything, better-recommended videos more often. Add <code>?tv=1</code> to any URL to start TV mode on load.</p>
     <p><kbd>N</kbd>/<kbd>P</kbd> next/previous · <kbd>K</kbd>/<kbd>Space</kbd> pause · <kbd>J</kbd>/<kbd>L</kbd> ±10s · <kbd>←</kbd>/<kbd>→</kbd> ±5s ·
-      <kbd>↑</kbd>/<kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump to 0–90% · <kbd>&lt;</kbd>/<kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions · <kbd>-</kbd>/<kbd>=</kbd> caption size ·
+      <kbd>↑</kbd>/<kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump to 0–90% · <kbd>&lt;</kbd>/<kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions · <kbd>-</kbd>/<kbd>=</kbd> caption size · <kbd>I</kbd> full video info ·
       <kbd>Y</kbd> copy link · <kbd>Shift</kbd>+<kbd>L</kbd> like · <kbd>F</kbd> fullscreen · <kbd>Esc</kbd> exit</p>
     <h2>Everything else</h2>
     <ul>
@@ -641,7 +641,7 @@ function notFound() { view.innerHTML = `<div class="status">Not found.</div>`; }
 // One persistent fullscreen player. The pool is whatever the current page shows; picks are random, weighted
 // gently toward better-recommended videos, without repeats until the pool runs out.
 const tv = { open: false, player: null, ready: false, hist: [], pos: -1, pool: [], played: new Set(), label: "",
-             uiTimer: 0, toastTimer: 0, tick: 0, wentFull: false, auto: false, ccVid: null };
+             uiTimer: 0, infoTimer: 0, toastTimer: 0, tick: 0, wentFull: false, auto: false, ccVid: null };
 
 function tvPool() {
   let list = current.list || V;
@@ -708,7 +708,7 @@ function tvOpen({ auto = false } = {}) {
 function tvClose() {
   if (!tv.open) return;
   tv.open = false;
-  clearInterval(tv.tick); clearTimeout(tv.uiTimer); clearTimeout(tv.toastTimer);
+  clearInterval(tv.tick); clearTimeout(tv.uiTimer); clearTimeout(tv.toastTimer); tvHideInfo();
   try { tv.player?.destroy(); } catch {}
   tv.player = null; tv.ready = false;
   const el = $("#tv");
@@ -725,7 +725,7 @@ function tvLoad() {
   const v = tvCurrent();
   tv.played.add(v.vid); markSeen(v.vid);
   if (tv.ready) tv.player.loadVideoById(v.vid);
-  tvRenderInfo(); tvShowUI(4000);
+  tvHideInfo(); tvRenderInfo(); tvShowUI(4000);
 }
 function tvNext() {
   if (tv.pos < tv.hist.length - 1) tv.pos++;
@@ -735,7 +735,9 @@ function tvNext() {
 function tvPrev() { if (tv.pos > 0) { tv.pos--; tvLoad(); } else tvToast("That's the first one"); }
 async function tvRenderInfo() {
   const v = tvCurrent();
-  $("#tvTitle").textContent = v.title;
+  $("#tvTitle").textContent = $("#tvMiniTitle").textContent = v.title;
+  $("#tvMiniChan").textContent = v.channel;
+  $("#tvMiniTime").textContent = fmtDur(v.dur) || "0:00";
   const cats = v.cats.map((c) => CAT.get(c)?.name).filter(Boolean).slice(0, 2).join(", ");
   $("#tvChan").innerHTML = [esc(v.channel), esc(hnLine(v)), esc(cats), fmtViews(v.views), likes.includes(v.vid) ? "♥ Liked" : ""].filter(Boolean).join(" · ");
   $("#tvDur").textContent = fmtDur(v.dur) || "0:00";
@@ -746,17 +748,25 @@ async function tvRenderInfo() {
   if (d?.quote?.text && tvCurrent() === v) $("#tvChan").insertAdjacentHTML("afterend", `<div class="quote">“${esc(d.quote.text)}” — HN, ${esc(d.quote.year)}</div>`);
 }
 function tvUpdateBar() {
-  if (!tv.ready || !$("#tv").classList.contains("show-ui")) return;
+  if (!tv.ready || !$("#tv").matches(".show-ui, .show-info")) return;
   try {
     const cur = tv.player.getCurrentTime() || 0, dur = tv.player.getDuration() || tvCurrent().dur || 0;
     $("#tvCur").textContent = fmtDur(cur) || "0:00";
     if (dur) { $("#tvDur").textContent = fmtDur(dur); $("#tvBar i").style.width = Math.min(100, cur / dur * 100) + "%"; }
+    $("#tvMiniTime").textContent = [fmtDur(cur) || "0:00", fmtDur(dur)].filter(Boolean).join(" / ");
   } catch {}
 }
+// show-ui is the small strip at the top; the large panel at the bottom covers captions, so only I opens it
 function tvShowUI(ms = 3000) {
   const el = $("#tv");
   el.classList.add("show-ui"); tvUpdateBar();
   clearTimeout(tv.uiTimer); tv.uiTimer = setTimeout(() => el.classList.remove("show-ui"), ms);
+}
+function tvHideInfo() { clearTimeout(tv.infoTimer); $("#tv").classList.remove("show-info"); }
+function tvToggleInfo(ms = 8000) {
+  if ($("#tv").classList.contains("show-info")) { tvHideInfo(); return; }
+  $("#tv").classList.add("show-info"); tvUpdateBar();
+  tv.infoTimer = setTimeout(tvHideInfo, ms);
 }
 function tvToast(msg, ms = 900) {
   const t = $("#tvToast"); t.textContent = msg; t.classList.add("on");
@@ -789,6 +799,7 @@ function tvKey(e) {
   else if (k === "p" || k === "P" || k === "PageUp" || k === "MediaTrackPrevious") tvPrev();
   else if (k === "y" || k === "Y") copyLink(tvCurrent().vid, (m) => tvToast(m, 1400));
   else if (k === "L") { tvToast(toggleLike(tvCurrent().vid) ? "♥ Liked" : "Removed from Liked"); tvRenderInfo(); }
+  else if (k === "i" || k === "I") tvToggleInfo();
   else if (k === "f" || k === "F") tvFullscreen();
   else if (k === "Escape" || k === "t" || k === "T") tvClose();
   else if (!(tv.ready && playerKey(k, tv.player, TV_UI))) { handled = false; tvShowUI(); }
@@ -894,7 +905,7 @@ const SHORTCUTS = [["T", "TV mode: random videos from this page"], ["/", "Search
   ["y", "Copy the YouTube link"], ["h", "Home"], ["?", "Show these shortcuts"], ["Esc", "Close"],
   ["k / Space", "Play / pause (video page and TV mode, like YouTube)"], ["j / l", "Back / forward 10 s"], ["← / →", "Back / forward 5 s"],
   ["↑ / ↓", "Volume"], ["0–9", "Jump to 0–90%"], ["< / >", "Slower / faster"], [", / .", "Previous / next frame (while paused)"],
-  ["m", "Mute"], ["c", "Captions on / off"], ["- / =", "Smaller / larger captions"], ["f", "Fullscreen"], ["N / P", "Next / previous video (Shift)"]];
+  ["m", "Mute"], ["c", "Captions on / off"], ["- / =", "Smaller / larger captions"], ["i", "Show / hide the full video info (TV mode)"], ["f", "Fullscreen"], ["N / P", "Next / previous video (Shift)"]];
 function toggleHelp(force) {
   const h = $("#help"), show = force ?? !h.classList.contains("on");
   h.innerHTML = `<div class="help-card" role="dialog" aria-label="Keyboard shortcuts"><h3>Keyboard shortcuts</h3>

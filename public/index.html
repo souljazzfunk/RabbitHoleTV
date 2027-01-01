@@ -51,17 +51,18 @@
   <div class="tvplayer"><div id="tvplayer"></div></div>
   <div class="tvcatch"></div>
   <div class="tvtop">
-    <span class="chan" id="tvScope"></span>
+    <div class="mini"><div class="mttl" id="tvMiniTitle"></div><div class="mmeta"><span id="tvMiniChan"></span> · <span id="tvMiniTime"></span></div></div>
     <span class="grow"></span>
     <button class="tvb" id="tvFull" title="Fullscreen (F)">Fullscreen (F)</button>
     <button class="tvb" id="tvExit">Exit TV (Esc)</button>
   </div>
   <div class="osd">
+    <div class="chan" id="tvScope"></div>
     <div class="ttl" id="tvTitle"></div>
     <div class="chn" id="tvChan"></div>
     <div class="barrow"><span id="tvCur">0:00</span><div class="bar" id="tvBar"><i></i></div><span id="tvDur">0:00</span></div>
     <div class="keys"><kbd>N</kbd>/<kbd>P</kbd> next/previous · <kbd>K</kbd>/<kbd>Space</kbd> pause · <kbd>J</kbd>/<kbd>L</kbd> ±10s · <kbd>←</kbd><kbd>→</kbd> ±5s ·
-      <kbd>↑</kbd><kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump · <kbd>&lt;</kbd><kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions · <kbd>-</kbd>/<kbd>=</kbd> caption size ·
+      <kbd>↑</kbd><kbd>↓</kbd> volume · <kbd>0</kbd>–<kbd>9</kbd> jump · <kbd>&lt;</kbd><kbd>&gt;</kbd> speed · <kbd>M</kbd> mute · <kbd>C</kbd> captions · <kbd>-</kbd>/<kbd>=</kbd> caption size · <kbd>I</kbd> info ·
       <kbd>Y</kbd> copy link · <kbd>Shift</kbd>+<kbd>L</kbd> like · <kbd>F</kbd> fullscreen · <kbd>Esc</kbd> exit</div>
   </div>
   <div class="tvtoast" id="tvToast"></div>
