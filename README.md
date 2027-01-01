@@ -19,9 +19,12 @@ It plays from **whatever you're currently looking at**:
 
 Picks are random (gently weighted toward better-recommended videos) with no repeats until the pool is exhausted.
 Keys follow YouTube's own player shortcuts (also on video pages): `K`/`Space` pause · `J`/`L` ±10s · `←/→` ±5s ·
-`↑/↓` volume · `0–9` jump to 0–90% · `<`/`>` speed · `,`/`.` frame step · `M` mute · `C` captions · `-`/`=` caption size · `N`/`P` next/previous ·
+`↑/↓` volume · `0–9` jump to 0–90% · `<`/`>` speed · `,`/`.` frame step · `M` mute · `C` captions · `-`/`=` caption size · `I` full video info · `N`/`P` next/previous ·
 `Y` copy YouTube link · `Shift+L` like · `F` fullscreen on/off (leaving fullscreen keeps TV playing in the window) · `Esc`/`T` exit. Append `?tv=1` to any URL to start TV mode on load (starts muted, since browsers block
 unmuted autoplay without a click).
+
+Video info appears briefly as a small strip at the top, clear of the captions. `I` shows the full panel at the bottom
+(title, HN quote, progress bar, keys) for 8 seconds; press it again to hide it sooner.
 
 ## How it works
 
