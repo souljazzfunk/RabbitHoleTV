@@ -50,7 +50,11 @@ Deploy: connect the repo in Cloudflare (Workers & Pages), leave the build comman
 ```sh
 python3 scripts/build_data.py     # needs numpy; re-downloads the export if raw/ is missing
 python3 scripts/serve.py 8000     # local server with SPA fallback
+python3 scripts/check_data.py     # needs numpy; checks that the data files agree
+python3 tests/test_site.py        # needs playwright and Chrome; browser smoke test with a YouTube stub
 ```
+
+GitHub Actions runs both checks on every pull request and on `main`.
 
 Optional: put YouTube Data API results in `raw/youtube_meta.jsonl` (`{"vid":…, "item": <videos.list item>}` per line)
 to enable durations, view counts, upload dates and the related filters.
